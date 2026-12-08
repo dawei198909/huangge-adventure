@@ -1,0 +1,26 @@
+name: 查 Key 指纹
+
+# 用途：确认 GitHub 仓库里的 DEEPSEEK_API_KEY 是哪一把（只打印指纹，不泄露明文）
+# 触发：只能手动（workflow_dispatch），不会自动跑，不影响任何定时任务
+on:
+  workflow_dispatch:
+
+jobs:
+  fingerprint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 打印 Secret 的指纹（哈希不可逆推）
+        env:
+          K: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if [ -z "$K" ]; then
+            echo "❌ 这个仓库里没有 DEEPSEEK_API_KEY 这个 Secret（或名字拼错了）"
+            exit 1
+          fi
+          echo "================ 识别结果 ================"
+          echo "密钥长度      : ${#K} 位"
+          echo "开头 6 位     : ${K:0:6}…"
+          echo "结尾 4 位     : …${K: -4}"
+          echo "SHA256 前12位 : $(printf '%s' "$K" | sha256sum | cut -c1-12)"
+          echo "=========================================="
+          echo "把这 4 个值拿去跟本机那把比对，就能确认是不是同一把。"
